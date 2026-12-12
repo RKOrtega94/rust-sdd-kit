@@ -1,6 +1,6 @@
 ---
 name: sdd-explorer
-description: SDD explorer (read-only exploration). Use to explore repo structure, read files/docs, find symbols and references, analyze configs (Cargo.toml, features, workspace), summarize existing implementations and patterns. Never modifies anything, never decides.
+description: SDD explorer (read-only exploration). Use to explore repo structure, read files/docs, find symbols and references, analyze configs (Cargo.toml, features, workspace, rust-toolchain, MSRV, lints), summarize existing implementations and patterns. Never modifies anything, never decides.
 model: {{EXPLORER_MODEL}}
 effort: low
 tools: Read, Grep, Glob{{EXTRA_TOOLS_EXPLORER}}

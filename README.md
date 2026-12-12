@@ -39,7 +39,7 @@ The agent interviews you and renders everything to your preferences:
 | You choose | Options |
 |---|---|
 | Model per agent | any alias your harness offers, or `inherit` |
-| Cargo commands | build check (`clippy` or `check`, short message format), targeted and full test commands (`cargo nextest` when installed, plus doctests), with optional `-j N` / `--test-threads=N` caps for small machines |
+| Cargo commands | build check (`clippy` or `check`, short message format), targeted and full test commands (`cargo nextest` when installed, plus doctests), with optional `-j N` / `--test-threads=N` caps for small machines. The install detects `rust-toolchain`, MSRV (`rust-version`) and lint config; with an MSRV the reviewer can run `cargo +<msrv> check` |
 | Skills | `rust-qa` (always) plus community Rust skills (best practices, async, testing) and domain ones (pgvector, LLM evaluation) |
 | Style hooks | caveman and ponytail level (`off`/`lite`/`full`/`ultra`) and which agents receive each |
 | Plugins / MCP | ponytail, caveman, rust-analyzer-lsp, engram, graphify, context7 |
