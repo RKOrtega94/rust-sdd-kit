@@ -18,7 +18,7 @@ You choose the model of each agent at install time (or `inherit`).
 
 1. Discovery (explorer) -> 2. SPEC + PLAN (implementer writes, orchestrator reviews) -> **Gate A**: you approve SPEC and PLAN -> **Gate B**: you separately authorize implementation -> 3. Implement (implementer) -> 4. Review (reviewer; findings go back to the implementer) -> 5. Completion report.
 
-Approving documents is never authorization to implement. Only one cargo run happens at a time (agents share `target/`).
+Approving documents is never authorization to implement. Only one cargo run happens at a time (agents share `target/`). Opt-in: parallel implementers in git worktrees, each with its own `target/`, returning commits you authorize; a non-isolated implementer merges them. The implementer's Stop hook runs `cargo fmt --all` when it finishes.
 
 ## Install
 
@@ -42,9 +42,22 @@ The agent interviews you and renders everything to your preferences:
 | Cargo commands | build check (`clippy` or `check`, short message format), targeted and full test commands (`cargo nextest` when installed, plus doctests), with optional `-j N` / `--test-threads=N` caps for small machines. The install detects `rust-toolchain`, MSRV (`rust-version`) and lint config; with an MSRV the reviewer can run `cargo +<msrv> check` |
 | Skills | `rust-qa` (always) plus community Rust skills (best practices, async, testing) and domain ones (pgvector, LLM evaluation) |
 | Style hooks | caveman and ponytail level (`off`/`lite`/`full`/`ultra`) and which agents receive each |
+| Secret files | `permissions.deny` rules for `.env`, keys and `secrets/`, edited with you |
+| Parallel implementation | off (sequential) or git worktrees (`worktree.baseRef: "head"` in `.claude/settings.json`, `.claude/worktrees/` git-ignored) |
 | Plugins / MCP | ponytail, caveman, rust-analyzer-lsp, engram, graphify, context7 |
 
 Nothing is written to `.claude/settings.json` or `CLAUDE.md` without your consent.
+
+## Hooks
+
+| Hook | Where | Does |
+|---|---|---|
+| `sdd-guard.js` | reviewer, QA (`PreToolUse`) | allowlist: read-only git, cargo checks/tests/analysis; QA cannot write Cargo, toolchain, lint or CI files |
+| `sdd-guard.js implementer` | implementer (`PreToolUse`) | denylist: push, hard reset, clean, force, publish, `rm -rf` |
+| `sdd-fmt.js` | implementer (`Stop`) | `cargo fmt --all` in the agent's directory when it finishes |
+| `sdd-context.js` | project settings (`SessionStart`) | branch, uncommitted files, SPEC/PLAN status and task progress per feature, also after compaction |
+
+All are Node scripts; without Node they do not run (the guard then allows everything).
 
 ## Style hooks
 
@@ -67,7 +80,7 @@ Rust toolchain (`cargo`), git, Node 16.7+ (runs the reviewer and QA `sdd-guard` 
 
 ## Limits
 
-- The implementer has unrestricted `Bash`. The reviewer and QA run a `PreToolUse` hook (`.claude/hooks/sdd-guard.js`) that allows only read-only git, cargo build/lint/test/analysis commands and text filters, and blocks `--fix`, `--in-place`, output redirection and command substitution. For QA it also blocks writes to `Cargo.toml`, `Cargo.lock`, `build.rs`, toolchain and lint configs, `.github/`, `.cargo/`, `.claude/` and paths outside the project. Still instruction-only: QA editing production code inside `src/` (a `#[cfg(test)]` block cannot be told apart by path) and side effects of the tests the agents run. The hook fails open if Node is missing.
+- The implementer's `Bash` is limited only by a denylist (`sdd-guard implementer`: `git push`, `git reset --hard`, `git clean`, `--force`, `cargo publish`, `rm -rf` and similar). The reviewer and QA run a `PreToolUse` hook (`.claude/hooks/sdd-guard.js`) that allows only read-only git, cargo build/lint/test/analysis commands and text filters, and blocks `--fix`, `--in-place`, output redirection and command substitution. For QA it also blocks writes to `Cargo.toml`, `Cargo.lock`, `build.rs`, toolchain and lint configs, `.github/`, `.cargo/`, `.claude/` and paths outside the project. Still instruction-only: QA editing production code inside `src/` (a `#[cfg(test)]` block cannot be told apart by path) and side effects of the tests the agents run. The hook fails open if Node is missing.
 - The explorer is read-only because its tool list has no write or shell tool. Its `permissionMode: plan` is a second layer only: Claude Code ignores a subagent's `permissionMode` when the main session runs in `bypassPermissions`, `acceptEdits` or `auto`.
 - Shipped as files copied into the project, not as a Claude Code plugin: plugin subagents cannot use `hooks` or `permissionMode`.
 - Subagents cannot spawn subagents; only the main-session orchestrator delegates.
@@ -76,7 +89,7 @@ Rust toolchain (`cargo`), git, Node 16.7+ (runs the reviewer and QA `sdd-guard` 
 
 ## Layout
 
-`templates/agents/` agent files, `templates/hooks/sdd-guard.js` (self-check: `npm test`), `templates/CLAUDE.section.md`, `templates/docs/` (SDD, SPEC, PLAN, generic rules), `templates/skills/rust-qa/`. Placeholders use `{{NAME}}`; see INSTALL.md.
+`templates/agents/` agent files, `templates/hooks/` (`sdd-guard.js`, self-check `npm test`; `sdd-fmt.js`; `sdd-context.js`), `templates/CLAUDE.section.md`, `templates/docs/` (SDD, SPEC, PLAN, generic rules), `templates/skills/rust-qa/`. Placeholders use `{{NAME}}`; see INSTALL.md.
 
 ## License
 

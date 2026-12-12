@@ -20,5 +20,6 @@ Rules (complement the SDD workflow in `docs/SDD.md`):
 6. Agents return structured results (files with `path:line`, checks run, open issues).
 7. Keep traceability requirement -> spec -> implementation -> test.
 8. Two gates before implementation: (a) the user approves SPEC and PLAN; (b) a separate, explicit authorization to implement. Approving documents is not authorization to implement.
-9. One cargo build/test run at a time across all agents (shared `target/` lock); agents running in parallel with a run must be told not to run cargo.
+9. One cargo build/test run at a time across all agents (shared `target/` lock); agents running in parallel with a run must be told not to run cargo. Exception: parallel implementers in git worktrees (opt-in, `worktree.baseRef: "head"`) have their own `target/` and return their work as commits the user authorized.
+11. Hooks in `.claude/hooks/`: `sdd-guard` (allowlist for reviewer and QA, destructive-command denylist for the implementer), `sdd-fmt` (implementer Stop: `cargo fmt --all`), `sdd-context` (SessionStart: branch, uncommitted files, feature status). `permissions.deny` in `.claude/settings.json` keeps secret files away from every agent.
 10. Style plugins (caveman, ponytail), when active, shape reports and code size only: SPEC/PLAN/TASKS are written in full sentences, and no RF/CA or its proving test is dropped to keep a change small.

@@ -5,13 +5,14 @@ const { spawnSync } = require('child_process');
 
 const guard = path.join(__dirname, '..', 'templates', 'hooks', 'sdd-guard.js');
 const root = path.resolve(__dirname, 'fake-project');
-const run = (input) =>
-  spawnSync(process.execPath, [guard], {
+const run = (input, role) =>
+  spawnSync(process.execPath, role ? [guard, role] : [guard], {
     input: typeof input === 'string' ? input : JSON.stringify(input),
     env: { ...process.env, CLAUDE_PROJECT_DIR: root },
   }).status;
 const bash = (command) => run({ tool_name: 'Bash', tool_input: { command } });
 const write = (file_path) => run({ tool_name: 'Write', tool_input: { file_path } });
+const impl = (command) => run({ tool_name: 'Bash', tool_input: { command } }, 'implementer');
 
 const cases = [
   [bash('git status'), 0],
@@ -43,6 +44,21 @@ const cases = [
   [write(path.join(root, '..', 'elsewhere.rs')), 2],
   [run({ tool_name: 'Read', tool_input: { file_path: '/etc/passwd' } }), 0],
   [run('not json'), 2],
+  // implementer: denylist only
+  [impl('git commit -m "T1: parser"'), 0],
+  [impl('git merge worktree-t2'), 0],
+  [impl('cargo test && cargo fmt --all'), 0],
+  [impl('echo x > src/lib.rs'), 0],
+  [run({ tool_name: 'Write', tool_input: { file_path: path.join(root, 'Cargo.toml') } }, 'implementer'), 0],
+  [impl('git push origin main'), 2],
+  [impl('git push --force-with-lease'), 2],
+  [impl('git reset --hard HEAD~1'), 2],
+  [impl('git clean -fdx'), 2],
+  [impl('git checkout -- .'), 2],
+  [impl('git branch -D feature'), 2],
+  [impl('cargo publish'), 2],
+  [impl('rm -rf target'), 2],
+  [impl('rm -fr src'), 2],
 ];
 cases.forEach(([got, want], i) => assert.strictEqual(got, want, `case ${i}: got ${got}, want ${want}`));
 console.log(`sdd-guard: ${cases.length} cases ok`);

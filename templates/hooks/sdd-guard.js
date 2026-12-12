@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// PreToolUse guard for sdd-reviewer and sdd-qa, wired in their agent frontmatter.
+// PreToolUse guard wired in agent frontmatter. No argument: allowlist mode (sdd-reviewer, sdd-qa).
+// Argument `implementer`: denylist of destructive commands only (sdd-implementer writes code and commits in worktrees).
 // Claude Code passes the tool call as JSON on stdin; exit 2 blocks it and stderr goes back to the agent.
 // ponytail: prefix allowlist over naively split segments, not a shell parser. Ceiling: separators inside
 // quotes split too, so some harmless commands get blocked (never the reverse).
@@ -15,6 +16,12 @@ const ALLOW = [
 ];
 // Flags and shell constructs that write or hide what runs.
 const DENY = [/--fix\b/, /--in-place\b/, /--output\b/, /\$\(/, /`/, /<\(/, />/];
+// Commands the implementer must never run: they publish, rewrite history or delete work.
+const DESTRUCTIVE = [
+  /\bgit\s+push\b/, /\bgit\s+reset\s+--hard\b/, /\bgit\s+clean\b/, /\bgit\s+branch\s+-D\b/,
+  /\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)/, /--force\b/,
+  /\bcargo\s+(publish|yank|owner|login)\b/, /\brm\s+-\w*(rf|fr)\b/,
+];
 // Files QA must not write (relative to the project root, forward slashes).
 const PROTECTED = /(^|\/)(Cargo\.toml|Cargo\.lock|build\.rs|rust-toolchain(\.toml)?|deny\.toml|clippy\.toml|\.?rustfmt\.toml)$|^(\.github|\.cargo|\.claude)\//;
 
@@ -32,7 +39,10 @@ try {
 const tool = input.tool_name;
 const args = input.tool_input || {};
 
-if (tool === 'Bash') {
+if (process.argv[2] === 'implementer') {
+  const cmd = tool === 'Bash' ? String(args.command || '') : '';
+  for (const re of DESTRUCTIVE) if (re.test(cmd)) block(`\`${cmd}\` matches ${re}: destructive, ask the user through the orchestrator`);
+} else if (tool === 'Bash') {
   const cmd = String(args.command || '')
     .replace(/\s\d?>&\d/g, ' ') // 2>&1
     .replace(/\s\d?>\s*\/dev\/null/g, ' ') // >/dev/null, 2>/dev/null
