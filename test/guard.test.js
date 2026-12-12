@@ -44,6 +44,11 @@ const cases = [
   [write(path.join(root, '..', 'elsewhere.rs')), 2],
   [run({ tool_name: 'Read', tool_input: { file_path: '/etc/passwd' } }), 0],
   [run('not json'), 2],
+  // reviewer: allowlist, writes only its memory
+  [run({ tool_name: 'Write', tool_input: { file_path: path.join(root, '.claude', 'agent-memory', 'sdd-reviewer', 'MEMORY.md') } }, 'reviewer'), 0],
+  [run({ tool_name: 'Edit', tool_input: { file_path: path.join(root, 'src', 'lib.rs') } }, 'reviewer'), 2],
+  [run({ tool_name: 'Write', tool_input: { file_path: path.join(root, '.claude', 'agent-memory', 'sdd-reviewer', '..', 'x.md') } }, 'reviewer'), 2],
+  [run({ tool_name: 'Bash', tool_input: { command: 'git push' } }, 'reviewer'), 2],
   // implementer: denylist only
   [impl('git commit -m "T1: parser"'), 0],
   [impl('git merge worktree-t2'), 0],

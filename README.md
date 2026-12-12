@@ -43,6 +43,8 @@ The agent interviews you and renders everything to your preferences:
 | Skills | `rust-qa` (always) plus community Rust skills (best practices, async, testing) and domain ones (pgvector, LLM evaluation) |
 | Style hooks | caveman and ponytail level (`off`/`lite`/`full`/`ultra`) and which agents receive each |
 | Secret files | `permissions.deny` rules for `.env`, keys and `secrets/`, edited with you |
+| Reviewer memory | on (`memory: project`, notes in `.claude/agent-memory/sdd-reviewer/`) or off |
+| Instructions file | `CLAUDE.md` only, or tool-agnostic rules in `AGENTS.md` (imported by `CLAUDE.md`) for other coding agents too |
 | Parallel implementation | off (sequential) or git worktrees (`worktree.baseRef: "head"` in `.claude/settings.json`, `.claude/worktrees/` git-ignored) |
 | Plugins / MCP | ponytail, caveman, rust-analyzer-lsp, engram, graphify, context7 |
 
@@ -52,7 +54,7 @@ Nothing is written to `.claude/settings.json` or `CLAUDE.md` without your consen
 
 | Hook | Where | Does |
 |---|---|---|
-| `sdd-guard.js` | reviewer, QA (`PreToolUse`) | allowlist: read-only git, cargo checks/tests/analysis; QA cannot write Cargo, toolchain, lint or CI files |
+| `sdd-guard.js` | reviewer, QA (`PreToolUse`) | allowlist: read-only git, cargo checks/tests/analysis; QA cannot write Cargo, toolchain, lint or CI files; the reviewer writes only its memory folder |
 | `sdd-guard.js implementer` | implementer (`PreToolUse`) | denylist: push, hard reset, clean, force, publish, `rm -rf` |
 | `sdd-fmt.js` | implementer (`Stop`) | `cargo fmt --all` in the agent's directory when it finishes |
 | `sdd-context.js` | project settings (`SessionStart`) | branch, uncommitted files, SPEC/PLAN status and task progress per feature, also after compaction |
@@ -89,7 +91,7 @@ Rust toolchain (`cargo`), git, Node 16.7+ (runs the reviewer and QA `sdd-guard` 
 
 ## Layout
 
-`templates/agents/` agent files, `templates/hooks/` (`sdd-guard.js`, self-check `npm test`; `sdd-fmt.js`; `sdd-context.js`), `templates/CLAUDE.section.md`, `templates/docs/` (SDD, SPEC, PLAN, generic rules), `templates/skills/rust-qa/`. Placeholders use `{{NAME}}`; see INSTALL.md.
+`templates/agents/` agent files, `templates/hooks/` (`sdd-guard.js`, self-check `npm test`; `sdd-fmt.js`; `sdd-context.js`), `templates/CLAUDE.section.md`, `templates/AGENTS.section.md`, `templates/docs/` (SDD, SPEC, PLAN, generic rules), `templates/skills/rust-qa/`. Placeholders use `{{NAME}}`; see INSTALL.md.
 
 ## License
 

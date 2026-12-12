@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// PreToolUse guard wired in agent frontmatter. No argument: allowlist mode (sdd-reviewer, sdd-qa).
+// PreToolUse guard wired in agent frontmatter. No argument: allowlist mode (sdd-qa).
+// Argument `reviewer`: same allowlist, and writes only into its memory directory (`memory: project` adds Write/Edit).
 // Argument `implementer`: denylist of destructive commands only (sdd-implementer writes code and commits in worktrees).
 // Claude Code passes the tool call as JSON on stdin; exit 2 blocks it and stderr goes back to the agent.
 // ponytail: prefix allowlist over naively split segments, not a shell parser. Ceiling: separators inside
@@ -22,6 +23,7 @@ const DESTRUCTIVE = [
   /\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)/, /--force\b/,
   /\bcargo\s+(publish|yank|owner|login)\b/, /\brm\s+-\w*(rf|fr)\b/,
 ];
+const REVIEWER_MEMORY = '.claude/agent-memory/sdd-reviewer/';
 // Files QA must not write (relative to the project root, forward slashes).
 const PROTECTED = /(^|\/)(Cargo\.toml|Cargo\.lock|build\.rs|rust-toolchain(\.toml)?|deny\.toml|clippy\.toml|\.?rustfmt\.toml)$|^(\.github|\.cargo|\.claude)\//;
 
@@ -57,6 +59,8 @@ if (process.argv[2] === 'implementer') {
   const file = args.file_path || args.notebook_path || '';
   const rel = path.relative(root, path.resolve(root, file)).split(path.sep).join('/');
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) block(`${file} is outside the project`);
-  if (PROTECTED.test(rel)) block(`${rel} is a Cargo, toolchain, lint, CI or agent file`);
+  if (process.argv[2] === 'reviewer') {
+    if (!rel.startsWith(REVIEWER_MEMORY)) block(`${rel}: the reviewer writes only its memory (${REVIEWER_MEMORY})`);
+  } else if (PROTECTED.test(rel)) block(`${rel} is a Cargo, toolchain, lint, CI or agent file`);
 }
 process.exit(0);
