@@ -1,0 +1,48 @@
+// Self-check for templates/hooks/sdd-guard.js: node test/guard.test.js
+const assert = require('assert');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const guard = path.join(__dirname, '..', 'templates', 'hooks', 'sdd-guard.js');
+const root = path.resolve(__dirname, 'fake-project');
+const run = (input) =>
+  spawnSync(process.execPath, [guard], {
+    input: typeof input === 'string' ? input : JSON.stringify(input),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+  }).status;
+const bash = (command) => run({ tool_name: 'Bash', tool_input: { command } });
+const write = (file_path) => run({ tool_name: 'Write', tool_input: { file_path } });
+
+const cases = [
+  [bash('git status'), 0],
+  [bash('git diff HEAD~1 -- src/lib.rs | head -50'), 0],
+  [bash('cargo clippy --all-targets --message-format=short -- -D warnings 2>&1 | tail -20'), 0],
+  [bash('RUST_LOG=debug cargo nextest run parser --status-level fail'), 0],
+  [bash('cargo +nightly miri test'), 0],
+  [bash('cargo fmt --check'), 0],
+  [bash('cargo fmt'), 2],
+  [bash('git push'), 2],
+  [bash('git commit -m x'), 2],
+  [bash('cargo clippy --fix'), 2],
+  [bash('cargo mutants --in-place'), 2],
+  [bash('cargo publish'), 2],
+  [bash('cargo test && rm -rf src'), 2],
+  [bash('cargo test & rm -rf src'), 2],
+  [bash('echo x > src/lib.rs'), 2],
+  [bash('cat $(rm -rf src)'), 2],
+  [bash('git diff --output=src/lib.rs'), 2],
+  [bash('git diff main...HEAD > target/mutants.diff && cargo mutants --in-diff target/mutants.diff'), 0],
+  [bash('git diff > target/../src/lib.rs'), 2],
+  [write(path.join(root, 'tests', 'api.rs')), 0],
+  [write(path.join(root, 'src', 'lib.rs')), 0],
+  [write('tests/relative.rs'), 0],
+  [write(path.join(root, 'Cargo.toml')), 2],
+  [write(path.join(root, 'crates', 'core', 'Cargo.toml')), 2],
+  [write(path.join(root, 'build.rs')), 2],
+  [write(path.join(root, '.github', 'workflows', 'ci.yml')), 2],
+  [write(path.join(root, '..', 'elsewhere.rs')), 2],
+  [run({ tool_name: 'Read', tool_input: { file_path: '/etc/passwd' } }), 0],
+  [run('not json'), 2],
+];
+cases.forEach(([got, want], i) => assert.strictEqual(got, want, `case ${i}: got ${got}, want ${want}`));
+console.log(`sdd-guard: ${cases.length} cases ok`);
